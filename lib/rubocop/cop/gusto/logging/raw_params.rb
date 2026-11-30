@@ -10,6 +10,8 @@ module RuboCop
         #
         # `slice`, `permit`, `fetch`, `dig`, and `[]` are allowed; single-key access may still return a nested hash.
         # `params.require(:key)` alone is flagged because it returns the whole nested hash.
+        # A predicate or size call on params, including after a receiver chain
+        # (`params.require(:user).to_json.bytesize`), is treated as a summary by name only.
         #
         # @example
         #   # bad
