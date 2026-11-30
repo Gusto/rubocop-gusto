@@ -8,7 +8,7 @@ module RuboCop
       module Logging
         # Flags serializing objects in log calls with `.to_json`, `.as_json`, `.to_yaml`, or
         # `.attributes`, which may dump every field of a record. `.inspect` is checked only when
-        # `CheckInspect` is on, since it's usually quoting a scalar.
+        # `CheckInspect` is on to limit noise.
         #
         # Literals and constants are skipped. So are receivers named like identifiers, per
         # `AllowedReceiverNames` (exact) and `AllowedReceiverSuffixes`, unless the name is in
@@ -18,25 +18,25 @@ module RuboCop
         # @example
         #   # bad
         #   logger.info(employee.to_json)
-        #   Rails.logger.info(user.attributes)
+        #   logger.info(user.attributes)
         #
         #   # good
-        #   Rails.logger.info("#{user.class.name}##{user.id}")
-        #   Rails.logger.info(DEFAULT_OPTIONS.to_json)
-        #   Rails.logger.info("Companies: #{company_uuids.to_json}")
+        #   logger.info({ id: user.id }.to_json)
+        #   logger.info(DEFAULT_OPTIONS.to_json)
+        #   logger.info("Companies: #{company_uuids.to_json}")
         #
         # @example CheckInspect: true
         #   # bad
-        #   Rails.logger.info(user.inspect)
+        #   logger.info(user.inspect)
         #
         #   # good
-        #   Rails.logger.info("Status: #{status.inspect}")
+        #   logger.info("Status: #{status.inspect}")
         #
         class SerializedObject < Base
           include LogCallConcerns
 
           MSG = "Avoid logging `.%{method}` on objects because it may serialize PII fields. " \
-                "Log specific reviewed attributes instead."
+                "Log an explicit hash of reviewed fields instead."
           RESTRICT_ON_SEND = LOG_METHODS
 
           SERIALIZATION_METHODS = %i(to_json as_json to_yaml attributes).freeze

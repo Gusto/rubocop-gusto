@@ -14,18 +14,18 @@ module RuboCop
         # @example
         #   # bad
         #   rescue => e
-        #     Rails.logger.error("Failed: #{e.message}")
-        #     Rails.logger.error("Failed: #{e.inspect}")
+        #     logger.error("Failed: #{e.message}")
+        #     logger.error("Failed: #{e.inspect}")
         #
         #   # good
         #   rescue => e
-        #     Rails.logger.error("Failed: #{e.class.name}")
+        #     logger.error("Failed: #{e.class.name}")
         #
         class ExceptionMessage < Base
           include LogCallConcerns
 
           MSG = "Avoid logging exception messages in rescue blocks because they may contain PII. " \
-                "Log `e.class.name` or a static description instead."
+                "Log the exception class name or a static description instead."
           RESTRICT_ON_SEND = LOG_METHODS
 
           MESSAGE_METHODS = %i(message to_s inspect).freeze

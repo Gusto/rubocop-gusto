@@ -60,7 +60,7 @@ module RuboCop
             pii_methods.include?(name) || pii_methods.any? { |pii| name.end_with?("_#{pii}") }
           end
 
-          # A predicate or size logs a boolean or count, not the value it was given.
+          # Predicate and size names stand in for summaries; runtime return types are unknown.
           def summarized_by_parent?(node)
             parent = node.parent
             parent.call_type? && (parent.predicate_method? || SIZE_METHODS.include?(parent.method_name))

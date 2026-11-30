@@ -13,10 +13,10 @@ module RuboCop
         #
         # @example
         #   # bad
-        #   Rails.logger.info("Response: #{response.body}")
+        #   logger.info("Response: #{response.body}")
         #
         #   # good
-        #   Rails.logger.info("Response status: #{response.status}")
+        #   logger.info("Request failed")
         #
         class ResponseBody < Base
           include LogCallConcerns

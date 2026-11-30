@@ -9,8 +9,7 @@ module RuboCop
         # Flags PII accessor methods, such as `.email` or `.ssn`, in log calls.
         #
         # Only calls with a receiver count (`user.email`, not a bare `email`). A predicate or size on
-        # the accessor (`user.email.present?`, `user.email.length`) is allowed because it logs a
-        # boolean or count, not the value.
+        # the accessor (`user.email.empty?`, `user.email.length`) is treated as a summary.
         # `PiiMethods` comes from the `Gusto/Logging` department. Each entry also
         # matches as an underscore suffix, so `tax_id` covers `client_tax_id`.
         #

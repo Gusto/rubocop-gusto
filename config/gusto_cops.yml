@@ -200,8 +200,8 @@ Gusto/Logging/SerializedObject:
     - '**/spec/**/*'
     - '**/test/**/*'
   CheckInspect: false
-  # Serializing a value with one of these names quotes a scalar, not a record. Gusto/Logging
-  # PiiMethods always win, and `status`/`reason` are exact-only so `marital_status` stays flagged.
+  # Names are heuristics for identifiers and metadata, not proof of type or sensitivity.
+  # Gusto/Logging PiiMethods take precedence over these exemptions.
   AllowedReceiverNames:
     - id
     - ids
