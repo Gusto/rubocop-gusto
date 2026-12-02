@@ -106,6 +106,8 @@ module RuboCop
         REGEXP_NEW = ::RuboCop::AST::NodePattern.new("(send (const {nil? cbase} :Regexp) :new (str $_))")
         # Harness condition for configuration that applies to every example group, metadata or not.
         UNCONDITIONAL = [:__unconditional__, nil].freeze
+        # A reference with no scope and no enclosing lazy let, shared instead of allocated per reference.
+        UNSCOPED_REFERENCE = [nil, nil].freeze
         # The `type` rspec-rails infers from a spec's directory (`infer_spec_type_from_file_location!`).
         INFERRED_TYPES = {
           controller: "controllers", helper: "helpers", job: "jobs", mailer: "mailers", model: "models",
@@ -149,11 +151,6 @@ module RuboCop
         # @!method subject_name(node)
         def_node_matcher :subject_name, <<~PATTERN
           (any_block (send nil? {:subject :subject!} (sym $_) ...) ...)
-        PATTERN
-
-        # @!method eager_let_name(node)
-        def_node_matcher :eager_let_name, <<~PATTERN
-          (any_block (send nil? :let! (sym $_) ...) ...)
         PATTERN
 
         class << self
@@ -522,7 +519,7 @@ module RuboCop
           # A string with invalid encoding (e.g. a deliberate bad-UTF-8 test fixture) cannot contain
           # an identifier-shaped reference and would raise on `scan`, so it yields none.
           def string_tokens(node)
-            node.value.valid_encoding? ? node.value.scan(IDENTIFIER_IN_STRING).map(&:to_sym) : []
+            node.value.valid_encoding? ? node.value.scan(IDENTIFIER_IN_STRING).map!(&:to_sym) : []
           end
         end
 
@@ -673,7 +670,7 @@ module RuboCop
         end
 
         def lazy_lets
-          @lazy_lets ||= identity_set.merge(processed_source.ast.each_node(:any_block).select { |node| lazy_let?(node) })
+          file_index[:lazy_lets]
         end
 
         def subject_names
@@ -684,12 +681,14 @@ module RuboCop
         # unbounded): shared-group includes and, per example group, calls to helper methods defined
         # under `spec/support/**` and reflective calls that build the name they dispatch to.
         def reader_sites
-          @reader_sites ||= processed_source.ast.each_node(:send).filter_map do |node|
-            if include?(node)
-              [scope_of(node.block_node || node), included_reads(node)]
-            elsif per_example_group?
-              group_reader_site(node)
-            end
+          file_index[:reader_sites]
+        end
+
+        def reader_site(node)
+          if node.receiver.nil? && include?(node)
+            [scope_of(node.block_node || node), included_reads(node)]
+          elsif per_example_group?
+            group_reader_site(node)
           end
         end
 
@@ -751,18 +750,54 @@ module RuboCop
         # otherwise follow. A `let!` references its own name from its own scope, since its eager
         # hook calls it before every example there.
         def references
-          @references ||= processed_source.ast.each_node(:sym, :str, :call, :any_block).each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |node, refs|
-            reference_names(node).each { |name| refs[name] << [scope_of(node), (enclosing_lazy_let(node) if cascade?)] }
+          file_index[:references]
+        end
+
+        def add_reference(index, name, node)
+          scope = scope_of(node)
+          container = enclosing_lazy_let(node) if cascade?
+          index[:references][name] << (scope || container ? [scope, container] : UNSCOPED_REFERENCE)
+        end
+
+        def each_reference_name(node, &)
+          case node.type
+          when :sym then yield node.value unless definition_name_argument?(node) || (per_example_group? && self.class.inert_symbol?(node))
+          when :str then self.class.string_tokens(node).each(&) unless per_example_group? && self.class.inert_symbol?(node)
+          when :send, :csend then yield node.method_name if !node.arguments? && example_receiver?(node.receiver)
           end
         end
 
-        def reference_names(node)
-          case node.type
-          when :sym then definition_name_argument?(node) || (per_example_group? && self.class.inert_symbol?(node)) ? [] : [node.value]
-          when :str then per_example_group? && self.class.inert_symbol?(node) ? [] : self.class.string_tokens(node)
-          when :send, :csend then node.arguments.empty? && example_receiver?(node.receiver) ? [node.method_name] : []
-          else Array(eager_let_name(node))
+        # The lazy lets, definition counts, references, reader sites and dynamic dispatch of the file,
+        # gathered in a single walk of its AST rather than one walk each.
+        def file_index
+          @file_index ||= begin
+            index = {
+              lazy_lets: identity_set, definitions: Hash.new(0), references: Hash.new { |hash, key| hash[key] = [] },
+              reader_sites: [], dynamic_dispatch: false,
+            }
+            processed_source.ast.each_node { |node| index_node(index, node) }
+            index
           end
+        end
+
+        def index_node(index, node)
+          if node.call_type?
+            index[:dynamic_dispatch] ||= self.class.dynamic_target?(node)
+            site = reader_site(node) if node.send_type?
+            index[:reader_sites] << site if site
+          elsif node.any_block_type?
+            index_definition(index, node)
+          end
+          each_reference_name(node) { |name| add_reference(index, name, node) }
+        end
+
+        def index_definition(index, node)
+          name = definition_name(node)
+          return unless name
+
+          index[:definitions][name] += 1
+          index[:lazy_lets] << node if node.method?(:let)
+          add_reference(index, name, node) if node.method?(:let!)
         end
 
         # A call reaches a `let` when it has no receiver, or, per example group, when its receiver may be
@@ -781,7 +816,7 @@ module RuboCop
         end
 
         def enclosing_lazy_let(node)
-          node.each_ancestor(:any_block).find { |ancestor| lazy_lets.include?(ancestor) }
+          node.each_ancestor(:any_block).find { |ancestor| lazy_let?(ancestor) }
         end
 
         # Delete the `let` block, plus:
@@ -843,20 +878,11 @@ module RuboCop
         # first argument (most commonly an interpolated string, `send("expected_#{type}")`). In
         # that case any `let` in the file could be the dispatch target, so none are deleted.
         def dynamic_dispatch?
-          return @dynamic_dispatch unless @dynamic_dispatch.nil?
-
-          @dynamic_dispatch = processed_source.ast.each_node(:call).any? { |node| self.class.dynamic_target?(node) }
+          file_index[:dynamic_dispatch]
         end
 
         def overridden?(name)
-          definitions_by_name.fetch(name, 0) > 1
-        end
-
-        def definitions_by_name
-          @definitions_by_name ||= processed_source.ast.each_node(:any_block).each_with_object(Hash.new(0)) do |node, counts|
-            name = definition_name(node)
-            counts[name] += 1 if name
-          end
+          file_index[:definitions].fetch(name, 0) > 1
         end
 
         def definition_name_argument?(sym_node)

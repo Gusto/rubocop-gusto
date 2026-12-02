@@ -63,6 +63,17 @@ RSpec.describe RuboCop::Cop::Gusto::UnreferencedLet, :config do
     RUBY
   end
 
+  it "does not count a safe-navigation call on another object as a reference" do
+    expect_offense(<<~RUBY)
+      RSpec.describe Thing do
+        let(:unused) { 1 }
+        ^^^ Remove unreferenced `let(:unused)` -- its name is never used, so the block never runs.
+
+        it { expect(other&.unused).to be_nil }
+      end
+    RUBY
+  end
+
   it "removes an explanatory comment attached directly above the let" do
     expect_offense(<<~RUBY)
       RSpec.describe Thing do
