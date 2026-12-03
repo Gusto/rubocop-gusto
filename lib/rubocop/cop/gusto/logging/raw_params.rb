@@ -10,6 +10,8 @@ module RuboCop
         #
         # `slice`, `permit`, `fetch`, `dig`, and `[]` are allowed; single-key access may still return a nested hash.
         # `params.require(:key)` alone is flagged because it returns the whole nested hash.
+        # A predicate or size call on params, including after a receiver chain
+        # (`params.require(:user).to_json.bytesize`), is treated as a summary by name only.
         #
         # @example
         #   # bad
@@ -49,7 +51,7 @@ module RuboCop
             return unless logger_call?(node)
 
             each_send_in_log(node) do |send_node|
-              add_offense(send_node) if exposed_params?(send_node)
+              add_offense(send_node) if exposed_params?(send_node) && !summarized_params?(send_node)
             end
           end
 
@@ -59,6 +61,13 @@ module RuboCop
 
           def exposed_params?(node)
             raw_params?(node) ? !params_with_method_call?(node) : params_serialization?(node)
+          end
+
+          def summarized_params?(node)
+            return true if summarized_by_parent?(node)
+
+            parent = node.parent
+            parent.call_type? && parent.receiver == node && summarized_params?(parent)
           end
 
           def params_with_method_call?(params_node)

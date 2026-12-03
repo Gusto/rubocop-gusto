@@ -79,6 +79,28 @@ RSpec.describe RuboCop::Cop::Gusto::Logging::RawParams, :config do
       RUBY
     end
 
+    [
+      "params.size",
+      "params.length",
+      "params.empty?",
+      "params&.empty?",
+      "params.inspect.length",
+      "params&.to_json&.bytesize",
+      "params.require(:user).size",
+      "params&.require(:user)&.empty?",
+      "params.require(:user).to_json.bytesize",
+    ].each do |expression|
+      it "allows a params summary in #{expression}" do
+        expect_no_offenses("logger.info(#{expression})")
+      end
+    end
+
+    it "still flags raw params logged alongside a summary" do
+      offenses = inspect_source("logger.info([params.size, params])")
+
+      expect(offenses.map { |offense| offense.location.source }).to eq(["params"])
+    end
+
     it "does not flag params.permit" do
       expect_no_offenses(<<~RUBY)
         Rails.logger.info(params.permit(:id))

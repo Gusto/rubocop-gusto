@@ -118,14 +118,34 @@ Each cop has its own severity, exclusions, todo entries, and inline disables:
 
 - `PiiAccessor` checks configured PII methods such as `user.email`.
 - `RawParams` checks unfiltered `params`, including serialization and `require` without narrowing.
+- `ResponseBody` checks `.body` on response-named receivers.
+- `SerializedObject` checks object serialization; `CheckInspect: true` opts into `.inspect`.
+- `ExceptionMessage` checks rescued exception messages and is disabled by default.
 
 All ship at `Severity: info`, which does not fail RuboCop at its default failure threshold.
 Spec and test files are excluded. Promote each cop independently after reviewing its hits;
 for example, set `Gusto/Logging/PiiAccessor: Severity: warning` in your project configuration.
 Configure `PiiMethods` on `Gusto/Logging` to customize the shared sensitive-method list.
 
-These are syntax-based heuristics: selecting a params key is allowed, not proof that it is safe;
+`RawParams` owns params expressions and `ExceptionMessage` owns rescued exception inspection,
+even when either cop is disabled. `SerializedObject` does not provide fallback coverage.
+
+Direct predicate and size calls, such as `response.body.empty?` or `user.email.length`,
+are treated as summaries. `RawParams` also recognizes summaries after a receiver chain,
+such as `params.require(:user).to_json.bytesize`. Custom return types are not verified.
+
+These checks use syntax and names rather than runtime types or data-flow analysis.
+`ResponseBody` matches response-like names. `SerializedObject` skips literal containers,
+constants, and names configured in its `AllowedReceiverNames` and `AllowedReceiverSuffixes`.
+Selecting a params key or matching an allowed name is not proof that a value is safe;
 plain local variables and values assembled outside the log call may escape detection.
+
+Serialization options such as `user.to_json(only: [:id])` and field selection after
+`user.attributes` are not analyzed. Construct the reviewed log payload explicitly:
+
+```ruby
+logger.info({ id: user.id }.to_json)
+```
 
 #### Time helper configuration
 
