@@ -4,8 +4,6 @@ on:
   release:
     types: [published]
 
-permissions: {}
-
 jobs:
   release:
     if: github.repository == 'gusto/rubocop-gusto'
