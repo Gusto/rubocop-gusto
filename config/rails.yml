@@ -10,12 +10,18 @@ AllCops:
   ActiveSupportExtensionsEnabled: true
   TargetRubyVersion: <%= RbConfig::CONFIG['RUBY_API_VERSION'] %>
 
+Gusto/BeWithinTime:
+  Enabled: true
+
 Gusto/DiscouragedGem:
   Gems:
     timecop: "Use Rails' time helpers (e.g., freeze_time, travel_to) instead of Timecop."
 
 Gusto/PluckOnSelect:
   Description: "Do not use `.pluck` on `.select`. Use one or the other."
+
+Gusto/RedundantTravelBack:
+  Enabled: true
 
 Gusto/SuddenAssociations:
   Enabled: true
