@@ -127,6 +127,20 @@ Configure `PiiMethods` on `Gusto/Logging` to customize the shared sensitive-meth
 These are syntax-based heuristics: selecting a params key is allowed, not proof that it is safe;
 plain local variables and values assembled outside the log call may escape detection.
 
+#### Time helper configuration
+
+`config/rails.yml` enables `Gusto/BeWithinTime` and `Gusto/RedundantTravelBack`. `Gusto/TimeHelpersInclude`
+is off by default, because it is only correct when your spec bootstrap includes
+`ActiveSupport::Testing::TimeHelpers` in every example group. If yours does, enable it and exclude the
+bootstrap file:
+
+```yaml
+Gusto/TimeHelpersInclude:
+  Enabled: true
+  Exclude:
+    - 'spec/support/time_helpers.rb'
+```
+
 ### Available cops
 
 Custom cops live under the following namespaces:
