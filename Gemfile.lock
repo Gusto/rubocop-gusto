@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rubocop-gusto (12.1.0)
+    rubocop-gusto (12.1.1)
       code_teams
       lint_roller
       rubocop (>= 1.76)
