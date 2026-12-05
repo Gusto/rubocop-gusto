@@ -18,7 +18,8 @@ module RuboCop
         NAMESPACE = "Datadog"
 
         def on_const(node)
-          add_offense(node) if node.const_name == NAMESPACE
+          # `const_name` builds a string for every constant, so compare the bare name first.
+          add_offense(node) if node.short_name == :Datadog && node.const_name == NAMESPACE
         end
       end
     end
