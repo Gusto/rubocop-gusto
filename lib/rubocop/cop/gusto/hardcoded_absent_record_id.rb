@@ -119,11 +119,10 @@ module RuboCop
         PATTERN
 
         def on_send(node)
-          return unless node.parent&.type?(:any_block)
+          return unless node.parent&.any_block_type?
 
           name, body = let_definition(node.parent)
           return unless body && id_name?(name)
-          return if cassette_controlled?(node)
 
           if body.array_type?
             check_id_list(node, name, body)
@@ -138,7 +137,7 @@ module RuboCop
         # auto-increment counter can reach, so a name listed in `AllowedNames` is skipped
         # outright -- a named exception in config beats a file-path exclude or a disable.
         def id_name?(name)
-          name.to_s.match?(ID_NAME) && !allowed_names.include?(name.to_s)
+          name.name.match?(ID_NAME) && !allowed_names.include?(name.name)
         end
 
         def allowed_names
@@ -147,7 +146,9 @@ module RuboCop
 
         def check_id_literal(node, name, literal)
           value = collidable_id(literal)
-          group = value && enclosing_example_group(node)
+          return if value.nil? || cassette_controlled?(node)
+
+          group = enclosing_example_group(node)
           return unless group && absent_context?(group)
           return if built_with?(group, name, value) || paired_ids?(group)
 
@@ -158,8 +159,10 @@ module RuboCop
           return if format_fixture?(array)
 
           literals = array.children.select { |item| collidable_id(item) }
+          return if literals.empty? || cassette_controlled?(node)
+
           group = enclosing_example_group(node)
-          return if literals.empty? || !list_qualifies?(array, group)
+          return unless list_qualifies?(array, group)
 
           register_list(literals, group, name)
         end
@@ -296,10 +299,10 @@ module RuboCop
           # Scoped to this group: the walk stops at a nested example group, whose assertions
           # belong to whatever that group redefines rather than to this `let`.
           def not_found_assertion?(node)
-            return false if node.type?(:any_block) && example_group?(node)
+            return false if node.any_block_type? && example_group?(node)
             return true if node.send_type? && not_found_matcher?(node)
 
-            node.each_child_node.any? { |child| not_found_assertion?(child) }
+            node.children.any? { |child| child.is_a?(::AST::Node) && not_found_assertion?(child) }
           end
 
           def not_found_matcher?(node)
@@ -355,12 +358,12 @@ module RuboCop
           end
 
           def own_lets(node, found = [])
-            return found if node.type?(:any_block) && example_group?(node)
+            return found if node.any_block_type? && example_group?(node)
 
             definition = let_definition(node)
             body = definition&.last
             found << definition if body && !body.array_type?
-            node.each_child_node { |child| own_lets(child, found) }
+            node.children.each { |child| own_lets(child, found) if child.is_a?(::AST::Node) }
             found
           end
         end
