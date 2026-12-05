@@ -3,6 +3,16 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.1.1](https://github.com/Gusto/rubocop-gusto/compare/v12.1.0...v12.1.1) (2026-12-05)
+
+
+### Performance Improvements
+
+* avoid per-call allocations in Gusto/HardcodedId ([#220](https://github.com/Gusto/rubocop-gusto/issues/220)) ([1477db1](https://github.com/Gusto/rubocop-gusto/commit/1477db181c3f8efd32188129066e8f02de4ff136))
+* compare the bare name first in Gusto/DatadogConstant ([#219](https://github.com/Gusto/rubocop-gusto/issues/219)) ([3128407](https://github.com/Gusto/rubocop-gusto/commit/3128407f8b2196e0302b111f02ece87ecd0142df))
+* skip per-node allocations in Gusto/HardcodedAbsentRecordId ([#218](https://github.com/Gusto/rubocop-gusto/issues/218)) ([7ddd40f](https://github.com/Gusto/rubocop-gusto/commit/7ddd40f92ae022d2a26a8eaeedb5b4934ca3430b))
+* test the pair before reading the source in Gusto/VcrRecordings ([#217](https://github.com/Gusto/rubocop-gusto/issues/217)) ([6bd95b5](https://github.com/Gusto/rubocop-gusto/commit/6bd95b508a74236a1e4ddd8ca3306215fdbbe39a))
+
 ## [12.1.0](https://github.com/Gusto/rubocop-gusto/compare/v12.0.0...v12.1.0) (2026-12-03)
 
 
