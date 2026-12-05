@@ -3,6 +3,19 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.1.0](https://github.com/Gusto/rubocop-gusto/compare/v12.0.0...v12.1.0) (2026-12-03)
+
+
+### Features
+
+* Add response, serialization, and exception logging checks ([#186](https://github.com/Gusto/rubocop-gusto/issues/186)) ([a0acf0d](https://github.com/Gusto/rubocop-gusto/commit/a0acf0db1db9a2bd453caa3fab4d7725c2f59af6))
+* add time helper cops for RSpec ([#216](https://github.com/Gusto/rubocop-gusto/issues/216)) ([9198253](https://github.com/Gusto/rubocop-gusto/commit/91982536095759bc33b31f2b123f2d29e8cea541))
+
+
+### Performance Improvements
+
+* walk the file once in Gusto/UnreferencedLet ([#210](https://github.com/Gusto/rubocop-gusto/issues/210)) ([9c88820](https://github.com/Gusto/rubocop-gusto/commit/9c88820bec9ccba036dc49f97f5b832fd7da19f0))
+
 ## [12.0.0](https://github.com/Gusto/rubocop-gusto/compare/v11.12.0...v12.0.0) (2026-11-24)
 
 
