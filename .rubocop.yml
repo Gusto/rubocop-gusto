@@ -45,6 +45,8 @@ InternalAffairs/RequireRestrictOnSend:
   Exclude:
     # Its method names come from `ResourceAccessors` config, which a class-level `RESTRICT_ON_SEND` cannot read.
     - 'lib/rubocop/cop/gusto/graphql/resource_from_context.rb'
+    # It flags `&.` on a constant receiver whatever the method name, so there is no method list to restrict to.
+    - 'lib/rubocop/cop/gusto/constant_safety.rb'
 
 # FIXME: This cop loads `config/default.yml` as raw YAML and does not follow
 # `inherit_from`, so it misses every key defined in `config/gusto_cops.yml` and
