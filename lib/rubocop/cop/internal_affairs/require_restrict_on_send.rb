@@ -30,9 +30,11 @@ module RuboCop
         # @!method defined_send_callback?(node)
         def_node_search :defined_send_callback?, <<~PATTERN
           {
-            (def {:on_send :after_send} ...)
-            (alias (sym {:on_send :after_send}) _source ...)
-            (send nil? :alias_method {(sym {:on_send :after_send}) (str {"on_send" "after_send"})} _source ...)
+            (def {:on_send :on_csend :after_send :after_csend} ...)
+            (alias (sym {:on_send :on_csend :after_send :after_csend}) _source ...)
+            (send nil? :alias_method
+              {(sym {:on_send :on_csend :after_send :after_csend}) (str {"on_send" "on_csend" "after_send" "after_csend"})}
+              _source ...)
           }
         PATTERN
 
@@ -41,21 +43,27 @@ module RuboCop
           (casgn nil? :RESTRICT_ON_SEND ...)
         PATTERN
 
-        # from: https://github.com/rubocop/rubocop/blob/e78790e3c9e82f8e605009673a8d2eac40b18c4c/lib/rubocop/cop/internal_affairs/undefined_config.rb#L25
-        # @!method cop_class_def(node)
-        def_node_matcher :cop_class_def, <<~PATTERN
-          (class _
-            (const {nil? (const nil? :Cop) (const (const {cbase nil?} :RuboCop) :Cop)}
-              {:Base :Cop}) ...)
-        PATTERN
+        COP_SUPERCLASS_NAMES = %i(Base Cop).freeze
 
         def on_class(node)
           return if restrict_on_send?(node) # requirement met
 
           return unless defined_send_callback?(node)
-          return unless cop_class_def(node)
+          return unless cop_class?(node)
 
           add_offense(node)
+        end
+
+        private
+
+        # A bare `Base` or `Cop`, or one under a `Cop` namespace, such as `RuboCop::Cop::RSpec::Base`.
+        def cop_class?(node)
+          superclass = node.parent_class
+          return false unless superclass&.const_type? && COP_SUPERCLASS_NAMES.include?(superclass.short_name)
+
+          superclass.namespace.nil? ||
+            superclass.each_path.any? { |segment| segment.const_type? && segment.short_name == :Cop } ||
+            node.each_ancestor(:module).any? { |mod| mod.identifier.short_name == :Cop }
         end
       end
     end

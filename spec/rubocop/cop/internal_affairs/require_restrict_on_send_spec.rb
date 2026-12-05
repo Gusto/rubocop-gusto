@@ -153,4 +153,77 @@ RSpec.describe RuboCop::Cop::InternalAffairs::RequireRestrictOnSend, :config do
       end
     RUBY
   end
+
+  it "registers an offense when `on_csend` is defined but `RESTRICT_ON_SEND` is missing" do
+    expect_offense(<<~RUBY)
+      class FooCop < Base
+      ^^^^^^^^^^^^^^^^^^^ Missing `RESTRICT_ON_SEND` declaration when using `on_send` or `after_send`.
+        def on_csend(node)
+          # ...
+        end
+      end
+    RUBY
+  end
+
+  it "registers an offense when `after_csend` is aliased but `RESTRICT_ON_SEND` is missing" do
+    expect_offense(<<~RUBY)
+      class FooCop < Base
+      ^^^^^^^^^^^^^^^^^^^ Missing `RESTRICT_ON_SEND` declaration when using `on_send` or `after_send`.
+        def check(node)
+          # ...
+        end
+        alias_method "after_csend", "check"
+      end
+    RUBY
+  end
+
+  it "registers an offense for a cop under a department's base class" do
+    expect_offense(<<~RUBY)
+      class FooCop < ::RuboCop::Cop::RSpec::Base
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Missing `RESTRICT_ON_SEND` declaration when using `on_send` or `after_send`.
+        def on_send(node)
+          # ...
+        end
+      end
+    RUBY
+  end
+
+  it "registers an offense for a cop nested in a `Cop` module under a department's base class" do
+    expect_offense(<<~RUBY)
+      module RuboCop
+        module Cop
+          module Foo
+            class BarCop < RSpec::Base
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^ Missing `RESTRICT_ON_SEND` declaration when using `on_send` or `after_send`.
+              def on_send(node)
+                # ...
+              end
+            end
+          end
+        end
+      end
+    RUBY
+  end
+
+  it "does not register an offense for a `Base` outside a `Cop` namespace" do
+    expect_no_offenses(<<~RUBY)
+      module Foo
+        class Bar < ActiveRecord::Base
+          def on_send(node)
+            # ...
+          end
+        end
+      end
+    RUBY
+  end
+
+  it "does not register an offense for a class built from an expression" do
+    expect_no_offenses(<<~RUBY)
+      class Foo < Struct.new(:bar)
+        def on_send(node)
+          # ...
+        end
+      end
+    RUBY
+  end
 end
