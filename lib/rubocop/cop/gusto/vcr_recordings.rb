@@ -25,8 +25,9 @@ module RuboCop
         PATTERN
 
         def on_pair(node)
-          return unless vcr_setting?(node)
+          # Test the pair first: reading the enclosing node's source copies a string on every pair.
           return unless recording_enabled?(node.key.children.first, node.value.children.first)
+          return unless vcr_setting?(node)
 
           add_offense(node) do |corrector|
             replacement = node.source.sub(/: :\w*/, ": :none")

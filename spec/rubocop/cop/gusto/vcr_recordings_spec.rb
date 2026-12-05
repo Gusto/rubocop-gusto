@@ -36,6 +36,12 @@ RSpec.describe(RuboCop::Cop::Gusto::VcrRecordings, :config) do
     RUBY
   end
 
+  it("does not register an offense for a recording mode outside a VCR setting") do
+    expect_no_offenses(<<~RUBY)
+      Ledger.new(record: :all)
+    RUBY
+  end
+
   it("registers an offense for other VCR recording modes") do
     expect_offense(<<~RUBY)
       describe 'some test' do
