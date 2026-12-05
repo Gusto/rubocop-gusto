@@ -3,6 +3,19 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.2.0](https://github.com/Gusto/rubocop-gusto/compare/v12.1.1...v12.2.0) (2026-12-05)
+
+
+### Features
+
+* add InternalAffairs/AllocationFirst for hooks that run on every node ([#222](https://github.com/Gusto/rubocop-gusto/issues/222)) ([414e3b5](https://github.com/Gusto/rubocop-gusto/commit/414e3b5da8967d1b2ed518518ee44917a0a6efd1))
+
+
+### Bug Fixes
+
+* pin rubygems/release-gem to v1.4.1 so releases publish again ([#224](https://github.com/Gusto/rubocop-gusto/issues/224)) ([3190597](https://github.com/Gusto/rubocop-gusto/commit/3190597d94e7e706bef29f116d489e398c8fa703))
+* RequireRestrictOnSend recognizes department base classes and csend hooks ([#223](https://github.com/Gusto/rubocop-gusto/issues/223)) ([2a91a93](https://github.com/Gusto/rubocop-gusto/commit/2a91a93128d324d11b34b7242e6d4d0fb6182513))
+
 ## [12.1.1](https://github.com/Gusto/rubocop-gusto/compare/v12.1.0...v12.1.1) (2026-12-05)
 
 
