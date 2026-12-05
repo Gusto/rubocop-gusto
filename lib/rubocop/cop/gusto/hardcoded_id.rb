@@ -59,6 +59,11 @@ module RuboCop
         MSG = "Do not pass a hardcoded `id:` to `create`/`create!`/`create_list`; let the database assign it."
         RESTRICT_ON_SEND = %i(create create! create_list).freeze
 
+        # @!method id_key?(node)
+        def_node_matcher :id_key?, <<~PATTERN
+          {(sym :id) (str "id")}
+        PATTERN
+
         def on_send(node)
           return if allowed_receiver?(node) || allowed_factory?(node)
 
@@ -67,7 +72,7 @@ module RuboCop
             # plain `hash` node.
             next unless argument.hash_type?
 
-            argument.pairs.each { |pair| add_offense(pair) if hardcoded_id?(pair) }
+            argument.each_child_node(:pair) { |pair| add_offense(pair) if hardcoded_id?(pair) }
           end
         end
         alias_method :on_csend, :on_send
@@ -75,10 +80,7 @@ module RuboCop
         private
 
         def hardcoded_id?(pair)
-          key = pair.key
-          return false unless key.type?(:sym, :str) && key.value.to_s == "id"
-
-          pair.value.type?(:int, :str)
+          id_key?(pair.key) && pair.value.type?(:int, :str)
         end
 
         # `::Foo::Bar` and `Foo::Bar` name the same constant, so compare without the leading
@@ -94,7 +96,7 @@ module RuboCop
           factory = node.first_argument
           return false unless factory&.sym_type?
 
-          allowed_factories.include?(factory.value.to_s)
+          allowed_factories.include?(factory.value.name)
         end
 
         def allowed_receivers
