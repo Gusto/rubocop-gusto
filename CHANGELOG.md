@@ -3,6 +3,13 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.2.2](https://github.com/Gusto/rubocop-gusto/compare/v12.2.1...v12.2.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* pin rubygems/release-gem back to v1.4.1 so releases publish ([#229](https://github.com/Gusto/rubocop-gusto/issues/229)) ([03bdd2d](https://github.com/Gusto/rubocop-gusto/commit/03bdd2d5a148c1eee1e4e0ec9fbd365129f7c8c5))
+
 ## [12.2.1](https://github.com/Gusto/rubocop-gusto/compare/v12.2.0...v12.2.1) (2026-12-07)
 
 
