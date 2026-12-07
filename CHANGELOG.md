@@ -3,6 +3,13 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.2.1](https://github.com/Gusto/rubocop-gusto/compare/v12.2.0...v12.2.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* restore Ruby 3.3 support ([#227](https://github.com/Gusto/rubocop-gusto/issues/227)) ([67fae06](https://github.com/Gusto/rubocop-gusto/commit/67fae06657879e6acbc1d8fb2357daf59d3781cb))
+
 ## [12.2.0](https://github.com/Gusto/rubocop-gusto/compare/v12.1.1...v12.2.0) (2026-12-05)
 
 
