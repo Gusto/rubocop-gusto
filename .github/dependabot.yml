@@ -31,9 +31,10 @@ updates:
         patterns:
           - "*"
     ignore:
+      # Stay on v1.4.1: the v12.2.1 Release Gem run failed at startup after the bump to v1.4.2, and
       # v1.5.0+ pulls a configure-rubygems-credentials SHA the org action allowlist rejects
       - dependency-name: "rubygems/release-gem"
-        versions: [">= 1.5.0"]
+        versions: [">= 1.4.2"]
     commit-message:
       prefix: "ci"
     cooldown:
