@@ -3,6 +3,9 @@
 #
 # After you add a rule, sort this file with `bundle exec rubocop-gusto sort config/sorbet.yml`
 
+Gusto/Sorbet/ForbidUntypedAssertion:
+  Enabled: true
+
 Gusto/Sorbet/PredicateBooleanReturn:
   Enabled: true
 
