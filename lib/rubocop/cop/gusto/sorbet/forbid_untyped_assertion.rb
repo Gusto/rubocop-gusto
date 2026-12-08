@@ -45,15 +45,20 @@ module RuboCop
 
           RESTRICT_ON_SEND = %i(cast let).freeze
 
-          # Assignments that declare a variable's type with `T.let` (or `#: Type`).
-          DECLARATION_TYPES = %i(ivasgn cvasgn gvasgn casgn).freeze
-
           RBS_UNTYPED_COMMENT = /\A#:\s*(?<cast>as\s+)?untyped\s*\z/
-          BLANK = /\A[ \t]*\z/
 
           # @!method t_untyped_assertion?(node)
           def_node_matcher :t_untyped_assertion?, <<~PATTERN
             (send (const {nil? cbase} :T) {:cast :let} _ (send (const {nil? cbase} :T) :untyped) ...)
+          PATTERN
+
+          # An assignment that declares a variable's type with `T.let` (or `#: Type`).
+          # @!method declaration?(node)
+          def_node_matcher :declaration?, <<~PATTERN
+            {
+              ({ivasgn cvasgn gvasgn casgn} ...)
+              ({or_asgn and_asgn} ({ivasgn cvasgn gvasgn casgn} ...) _)
+            }
           PATTERN
 
           def on_send(node)
@@ -61,7 +66,7 @@ module RuboCop
 
             if node.method?(:cast)
               add_offense(node, message: MSG_CAST)
-            elsif !declaration_value?(node)
+            elsif !declaration?(node.parent)
               add_offense(node, message: MSG_LET)
             end
           end
@@ -69,7 +74,9 @@ module RuboCop
           def on_new_investigation
             processed_source.comments.each do |comment|
               match = RBS_UNTYPED_COMMENT.match(comment.text)
-              next unless match && trailing_comment?(comment)
+              # A comment on its own line is not an assertion; `#: untyped` above an `attr_reader`
+              # types the attribute, for example.
+              next if match.nil? || begins_its_line?(comment.source_range)
 
               if match[:cast]
                 add_offense(comment, message: MSG_CAST)
@@ -81,38 +88,20 @@ module RuboCop
 
           private
 
-          # A comment on its own line is not an assertion; `#: untyped` above an `attr_reader`
-          # types the attribute, for example.
-          def trailing_comment?(comment)
-            range = comment.source_range
-            !range.source_line[0, range.column].strip.empty?
-          end
-
           # `#: untyped` is a `T.let`, so it only means something at the end of an assignment.
           def flagged_let_comment?(comment)
             assignment = assignment_ending_before(comment)
-            !assignment.nil? && !declaration?(assignment)
+            assignment && !declaration?(assignment)
           end
 
           def assignment_ending_before(comment)
-            source = processed_source.buffer.source
-            comment_start = comment.source_range.begin_pos
+            range = comment.source_range
 
             # `each_node` yields parents first, so the outermost matching assignment wins.
             processed_source.ast.each_node.find do |node|
-              node.assignment? && node.last_line == comment.source_range.line &&
-                source[node.source_range.end_pos...comment_start].match?(BLANK)
+              node.assignment? && node.last_line == range.line &&
+                node.source_range.end.join(range.begin).source.strip.empty?
             end
-          end
-
-          def declaration_value?(node)
-            assignment = node.parent
-            !assignment.nil? && assignment.assignment? && declaration?(assignment)
-          end
-
-          def declaration?(assignment)
-            target = assignment.type?(:or_asgn, :and_asgn) ? assignment.children.first : assignment
-            DECLARATION_TYPES.include?(target.type)
           end
         end
       end
