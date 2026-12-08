@@ -3,6 +3,13 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.3.0](https://github.com/Gusto/rubocop-gusto/compare/v12.2.2...v12.3.0) (2026-12-08)
+
+
+### Features
+
+* add Gusto/Sorbet/ForbidUntypedAssertion cop ([#231](https://github.com/Gusto/rubocop-gusto/issues/231)) ([82dca89](https://github.com/Gusto/rubocop-gusto/commit/82dca89e0bf596453f55d12b40663c56bb6333af))
+
 ## [12.2.2](https://github.com/Gusto/rubocop-gusto/compare/v12.2.1...v12.2.2) (2026-12-07)
 
 
