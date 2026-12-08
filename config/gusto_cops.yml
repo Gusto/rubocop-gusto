@@ -258,6 +258,10 @@ Gusto/NoSend:
   Exclude:
     - '**/spec/**/*'
 
+Gusto/NotionLinkFormat:
+  Description: 'Notion links should use https://app.notion.com/p/<Page-Title>-<id>, not notion.so or a link without the page-title slug.'
+  Enabled: false
+
 Gusto/PaperclipOrAttachable:
   Description: 'No more new paperclip or Attachable are allowed. Use ActiveStorage instead.'
 
