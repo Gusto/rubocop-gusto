@@ -331,6 +331,13 @@ Gusto/SmartTodoTeam:
   Description: 'TODO comments must be SmartTodo-formatted and target a valid team (CodeTeams).'
   Enabled: false
 
+Gusto/Sorbet/ForbidUntypedAssertion:
+  Description: 'Flags `T.cast` and `T.let` to `T.untyped`, and their RBS comment forms, which are `T.unsafe` by another name.'
+  # Opted into via config/sorbet.yml when the project depends on Sorbet.
+  # Remove this cop once https://github.com/Shopify/rubocop-sorbet/pull/440 is accepted in some form;
+  # it makes Sorbet/ForbidTUnsafe flag the same assertions.
+  Enabled: false
+
 Gusto/Sorbet/PredicateBooleanReturn:
   Description: 'Predicate methods in Sorbet-typed files should return T::Boolean.'
   # Opted into via config/sorbet.yml when the project depends on Sorbet.
