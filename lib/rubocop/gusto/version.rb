@@ -2,6 +2,6 @@
 
 module RuboCop
   module Gusto
-    VERSION = "12.2.2"
+    VERSION = "12.3.0"
   end
 end
