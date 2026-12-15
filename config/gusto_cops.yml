@@ -47,6 +47,7 @@ Gusto/DiscouragedGem:
     - '**/gems.rb'
   Gems:
     ostruct: "OpenStruct is officially discouraged (slow, and defeats method caching); use Struct, Data, a Hash, or T::Struct. See https://forum.exercism.org/t/openstruct-is-now-officially-discouraged/17490"
+    rest-client: "rest-client is unmaintained: its last release was in 2019 (2.1.0, after 1.6.13 was compromised in a supply chain attack, CVE-2019-15224) and it has seen no maintainer activity since; use a maintained HTTP client such as Faraday or Net::HTTP. See https://nvd.nist.gov/vuln/detail/CVE-2019-15224"
 
 Gusto/ExecuteMigration:
   Description: "Don't use `execute` in migrations. Use a backfill rake task instead."
