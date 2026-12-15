@@ -3,6 +3,13 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.4.0](https://github.com/Gusto/rubocop-gusto/compare/v12.3.0...v12.4.0) (2026-12-15)
+
+
+### Features
+
+* discourage the rest-client gem ([#233](https://github.com/Gusto/rubocop-gusto/issues/233)) ([d2c0236](https://github.com/Gusto/rubocop-gusto/commit/d2c02367f46c00268cad4d55bd83f727dcc7ee0d))
+
 ## [12.3.0](https://github.com/Gusto/rubocop-gusto/compare/v12.2.2...v12.3.0) (2026-12-08)
 
 
