@@ -3,6 +3,14 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.5.0](https://github.com/Gusto/rubocop-gusto/compare/v12.4.0...v12.5.0) (2026-12-22)
+
+
+### Features
+
+* add Gusto/NotionLinkFormat cop ([#207](https://github.com/Gusto/rubocop-gusto/issues/207)) ([c0db6ef](https://github.com/Gusto/rubocop-gusto/commit/c0db6efd96ea2f4c52c0cef3682da8ce96082dca))
+* discourage the pdfkit and wicked_pdf gems ([#236](https://github.com/Gusto/rubocop-gusto/issues/236)) ([5a7e0ba](https://github.com/Gusto/rubocop-gusto/commit/5a7e0ba152bf79a35fe445f06d03fe556c417c9c))
+
 ## [12.4.0](https://github.com/Gusto/rubocop-gusto/compare/v12.3.0...v12.4.0) (2026-12-15)
 
 
