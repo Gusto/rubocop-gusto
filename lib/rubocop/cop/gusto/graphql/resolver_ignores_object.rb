@@ -37,6 +37,17 @@ module RuboCop
             (send nil? :field ... (hash <(pair (sym :resolver_method) (sym $_)) ...>))
           PATTERN
 
+          BACKING_METHOD = RuboCop::AST::NodePattern.new(<<~PATTERN)
+            (send nil? :field ... (hash <(pair (sym :method) (sym $_)) ...>))
+          PATTERN
+
+          CLASS_RESOLVER = RuboCop::AST::NodePattern.new(<<~PATTERN)
+            (send nil? :field ...
+              (hash <(pair (sym ${:resolve_each :resolve_batch :resolve_static}) ${sym true}) ...>))
+          PATTERN
+
+          OWN_CLASS = RuboCop::AST::NodePattern.new("(send self :class)")
+
           EPHEMERAL_BACKING = RuboCop::AST::NodePattern.new(<<~PATTERN)
             (send nil? :set_backing_type (const ... :EphemeralObject))
           PATTERN
@@ -56,7 +67,7 @@ module RuboCop
           SCOPE_BOUNDARY = %i(class module sclass).freeze
 
           # Fields are never declared inside a `def`, so stopping there loses nothing.
-          BODY_BOUNDARY = %i(class module sclass def).freeze
+          BODY_BOUNDARY = %i(class module sclass def defs).freeze
 
           def on_class(node)
             return unless node.body
@@ -76,7 +87,7 @@ module RuboCop
                   name_node = FIELD_NAME_NODE.match(child)
                   next if name_node.nil? || RESOLUTION_ELSEWHERE.match(child)
 
-                  fields << [name_node, RESOLVER_METHOD.match(child) || name_node.value]
+                  fields << [name_node, child]
                 when :set_backing_type
                   ephemeral = true if EPHEMERAL_BACKING.match(child)
                 when :delegate
@@ -84,20 +95,29 @@ module RuboCop
                 end
               when :def
                 definitions << child
+              when :defs
+                definitions << child if child.receiver.self_type?
               end
             end
             return if ephemeral || fields.empty?
 
+            defined = definitions.to_h { |definition| [definition_key(definition), true] }
             accessors = node_accessors | delegated
-            resolvers = {}
             direct = []
             callers_of = {}
-            definitions.each { |d| scan_resolver(d, accessors, resolvers, direct, callers_of) }
+            definitions.each do |definition|
+              key = definition_key(definition)
+              reads_node, callees = scan_definition(definition, node.identifier.const_name, accessors, defined)
+              if reads_node
+                direct << key
+              else
+                callees.each { |callee| (callers_of[callee] ||= []) << key }
+              end
+            end
 
             reaching = propagate(direct, callers_of)
-            fields.each do |name_node, resolver_name|
-              next unless resolvers.key?(resolver_name)
-              next if reaching.key?(resolver_name)
+            fields.each do |name_node, field|
+              next unless ignores_node?(name_node.value, field, defined, reaching)
 
               add_offense(name_node, message: format(MSG, name: name_node.value))
             end
@@ -112,34 +132,85 @@ module RuboCop
             node.arguments.select(&:sym_type?).map(&:value)
           end
 
-          def scan_resolver(def_node, accessors, resolvers, direct, callers_of)
-            resolvers[def_node.method_name] = true
-            body = def_node.body
-            return if body.nil?
+          def definition_key(def_node)
+            [def_node.type, def_node.method_name]
+          end
 
+          def ignores_node?(field_name, field, defined, reaching)
+            instance_key = [:def, RESOLVER_METHOD.match(field) || field_name]
+            return !reaching.key?(instance_key) if defined.key?(instance_key)
+
+            mode, target = CLASS_RESOLVER.match(field)
+            return false if mode.nil?
+
+            name = target.sym_type? ? target.value : BACKING_METHOD.match(field) || field_name
+            class_key = [:defs, name]
+            defined.key?(class_key) && (mode == :resolve_static || !reaching.key?(class_key))
+          end
+
+          def scan_definition(def_node, class_name, accessors, defined)
+            return [true, []] if def_node.defs_type? && opaque_first_parameter?(def_node)
+
+            forwarded = {}.compare_by_identity
+            callees = []
             reads_node = T.let(false, T::Boolean)
-            calls = []
-            walk(body, SCOPE_BOUNDARY) do |node|
-              if node.ivar_type?
-                reads_node = true if node.name == :@object
-              elsif node.send_type?
-                if node.receiver.nil?
-                  if (node.method?(:object) && node.arguments.empty?) || accessors.include?(node.method_name)
-                    reads_node = true
-                  else
-                    calls << node.method_name
-                  end
-                elsif NODE_READ_THROUGH_RECEIVER.match(node)
-                  reads_node = true
-                end
+
+            walk(def_node, SCOPE_BOUNDARY) do |node|
+              next if forwarded.key?(node)
+
+              if own_class_call?(node, def_node, class_name, defined)
+                argument = forwarded_node(node, def_node)
+                next if argument.nil?
+
+                forwarded[argument] = true
+                callees << [:defs, node.method_name]
+              elsif reads_node?(node, def_node, accessors)
+                reads_node = true
+              elsif def_node.def_type? && node.send_type? && node.receiver.nil?
+                callees << [:def, node.method_name]
               end
             end
 
-            if reads_node
-              direct << def_node.method_name
+            [reads_node, callees]
+          end
+
+          def opaque_first_parameter?(def_node)
+            parameter = def_node.first_argument
+            !parameter.nil? && !parameter.type?(:arg, :optarg)
+          end
+
+          def forwarded_node(node, def_node)
+            argument = node.first_argument
+            argument = argument.children.first if argument&.array_type? && argument.children.one?
+            argument if argument && node_reference?(argument, def_node)
+          end
+
+          def own_class_call?(node, def_node, class_name, defined)
+            return false unless node.send_type? && defined.key?([:defs, node.method_name])
+
+            receiver = node.receiver
+            return true if receiver&.const_type? && receiver.const_name == class_name
+            return OWN_CLASS.match(receiver) if def_node.def_type?
+
+            receiver.nil? || receiver.self_type?
+          end
+
+          def node_reference?(node, def_node)
+            if def_node.defs_type?
+              node.lvar_type? && node.name == def_node.first_argument&.name
             else
-              calls.each { |callee| (callers_of[callee] ||= []) << def_node.method_name }
+              node.send_type? && node.receiver.nil? && node.method?(:object) && node.arguments.empty?
             end
+          end
+
+          def reads_node?(node, def_node, accessors)
+            return true if node_reference?(node, def_node)
+            return node.zsuper_type? if def_node.defs_type?
+            return node.name == :@object if node.ivar_type?
+            return false unless node.send_type?
+            return true if NODE_READ_THROUGH_RECEIVER.match(node)
+
+            node.receiver.nil? && accessors.include?(node.method_name)
           end
 
           def propagate(direct, callers_of)
