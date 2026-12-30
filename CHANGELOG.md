@@ -3,6 +3,13 @@
 - Remove redundant `Rails: Enabled: true` from `config/rails.yml` (already set by rubocop-rails' own defaults)
 - Enable `Rails/DefaultScope` cop (disabled by default in rubocop-rails)
 
+## [12.5.1](https://github.com/Gusto/rubocop-gusto/compare/v12.5.0...v12.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* follow class-method resolvers in Gusto/Graphql/ResolverIgnoresObject ([#238](https://github.com/Gusto/rubocop-gusto/issues/238)) ([4f01338](https://github.com/Gusto/rubocop-gusto/commit/4f01338116a90fc20a785894bc715c3bdd9f5558))
+
 ## [12.5.0](https://github.com/Gusto/rubocop-gusto/compare/v12.4.0...v12.5.0) (2026-12-22)
 
 
