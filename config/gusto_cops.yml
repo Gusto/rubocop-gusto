@@ -9,6 +9,10 @@
 #     rubocop-gusto:
 #       - config/gusto_cops.yml
 
+Gusto/BareRescue:
+  Description: 'Checks for `rescue` clauses that do not name an exception class and do not re-raise.'
+  Enabled: false
+
 Gusto/BeWithinTime:
   Description: 'Flags `be_within(...).of(Time.current)` and other tolerances around the current clock; freeze time and compare with `eq` instead.'
   # Opted into via config/rails.yml, since the fix relies on Rails' time helpers.
