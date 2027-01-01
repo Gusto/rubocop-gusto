@@ -119,7 +119,7 @@ GEM
       spoom (~> 1.8)
     ruby-progressbar (1.13.0)
     securerandom (0.4.1)
-    simplecov (1.3.2)
+    simplecov (1.3.3)
     smart_todo (1.11.0)
       prism (~> 1.0)
     sorbet (0.6.13612)
